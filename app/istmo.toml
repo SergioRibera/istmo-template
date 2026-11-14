@@ -29,9 +29,13 @@ name = "{{display_name}}"         # launcher label / CFBundleDisplayName
 # Info.plist entries on top of the ones plugins declare (e.g. a localised
 # usage description). They land between the `istmo:background` markers
 # of Info.plist.
-# [app.info_plist]
+{% if plugin_camera and plugin_barcode_scanner %}# The camera and barcode-scanner plugins each declare their own camera
+# usage description; the app's wins.
+[app.info_plist]
+NSCameraUsageDescription = "Take photos and scan codes with the camera."
+{% else %}# [app.info_plist]
 # NSCameraUsageDescription = "Scan the QR code on your ticket."
-
+{% endif %}
 # File types the app opens: Android intent filters (between the
 # `istmo:documents` markers of AndroidManifest.xml), iOS document types.
 # [[app.document_type]]
