@@ -85,7 +85,7 @@ default = true
 [placeholders.istmo_version]
 type   = "string"
 prompt = "istmo version (shared by every istmo crate, first-party plugin, the Maven runtime + Gradle plugin and the Swift package tag)"
-default = "0.1.1-alpha.5"
+default = "0.1.1-alpha.6"
 
 [placeholders.ui_framework]
 type    = "string"
