@@ -1,0 +1,12 @@
+{
+  "name": "{{display_name}}",
+  "description": {
+    "en": "{{description}}",
+    "es": "{{description}}"
+  },
+  "repo": "{{gh_username}}/{{project-name}}",
+  "site": "https://{{project-name}}.example.com",
+  "base": "/",
+  "ios": {% if has_ios %}true{% else %}false{% endif %},
+  "xcodeproj": "{{project-name | pascal_case}}App"
+}

@@ -33,11 +33,24 @@ build-ios:
                    -scheme  {{project-name | pascal_case}}App \
                    -destination 'generic/platform=iOS Simulator' build
 {% endif %}{% if bundle_desktop %}
-# Desktop distribution bundles via nix-bundle-app.
+# Desktop bundles for the host: every format `nix/targets.nix` lists for it.
 bundle-desktop:
-    nix build .#bundle
+    nix build .#bundles
+
+# Windows bundles, cross-built from Linux (x86_64-linux hosts only).
+bundle-windows:
+    nix build .#windows-bundles
 {% endif %}{% if has_desktop %}
 # Run the desktop shell (in-process runtime + Rust hosts / emulator thread).
 run:
     cargo run
 {% endif %}{% endif %}
+{% if is_app %}
+# The release matrix (nix/targets.nix) as the workflow sees it.
+matrix:
+    nix run .#matrix | jq .
+{% endif %}{% if site %}
+# Landing page: refresh its data from nix/targets.nix + the latest release, then serve it.
+site:
+    cd site && pnpm install && pnpm dev
+{% endif %}

@@ -8,13 +8,35 @@ plugins {
     id("io.github.sergioribera.istmo")
 }
 
+// `-Pistmo.abis=arm64-v8a,x86_64` (the release workflow, from nix/targets.nix)
+// → one APK per ABI plus a universal one. Without it the local flow
+// builds the `abiFilters` below into a single APK.
+val releaseAbis = (findProperty("istmo.abis") as String?)
+    ?.split(',')
+    ?.map { it.trim() }
+    ?.filter { it.isNotEmpty() }
+
+// With splits on, ndk.abiFilters stays empty and the istmo plugin falls
+// back to `defaultAbis` for the cargo builds.
+releaseAbis?.let { abis -> istmo { defaultAbis.set(abis) } }
+
 android {
     namespace  = "{{bundle_id}}"
     compileSdk = 34
 
     defaultConfig {
         targetSdk = 34
-        ndk { abiFilters += setOf("arm64-v8a", "x86_64") }
+        // AGP rejects ndk.abiFilters together with splits.abi.
+        if (releaseAbis == null) ndk { abiFilters += setOf("arm64-v8a", "x86_64") }
+    }
+
+    splits {
+        abi {
+            isEnable = releaseAbis != null
+            reset()
+            releaseAbis?.let { include(*it.toTypedArray()) }
+            isUniversalApk = true
+        }
     }
 
     signingConfigs {
@@ -25,11 +47,11 @@ android {
             keyAlias      = "androiddebugkey"
             keyPassword   = "android"
         }
-{%- if publish_play %}
-        // Play Store release signing — supply the keystore via CI secrets.
-        create("release") {
-            val keystorePath = System.getenv("ANDROID_RELEASE_KEYSTORE")
-            if (keystorePath != null) {
+{%- if publish_play or publish_github %}
+        // Release signing (GitHub release APKs, Play Store bundle): CI writes
+        // the keystore from secrets. Without it release builds stay unsigned.
+        System.getenv("ANDROID_RELEASE_KEYSTORE")?.let { keystorePath ->
+            create("release") {
                 storeFile     = file(keystorePath)
                 storePassword = System.getenv("ANDROID_RELEASE_STORE_PASSWORD")
                 keyAlias      = System.getenv("ANDROID_RELEASE_KEY_ALIAS")
@@ -43,8 +65,8 @@ android {
         getByName("debug") { signingConfig = signingConfigs.getByName("debug") }
         getByName("release") {
             isMinifyEnabled = false
-{%- if publish_play %}
-            signingConfig = signingConfigs.getByName("release")
+{%- if publish_play or publish_github %}
+            signingConfigs.findByName("release")?.let { signingConfig = it }
 {%- endif %}
         }
     }

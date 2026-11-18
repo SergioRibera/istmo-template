@@ -19,7 +19,7 @@ License: {{crate_license}}
 {%- if is_app %}
 - Plugins: {% if plugin_app_lifecycle %}AppLifecycle {% endif %}{% if plugin_deep_links %}DeepLinks {% endif %}{% if plugin_safe_area %}SafeArea {% endif %}{% if plugin_google_sign_in %}istmo-google-sign-in {% endif %}{% if plugin_data_store %}istmo-data-store {% endif %}{% if plugin_biometric %}istmo-biometric {% endif %}{% if plugin_share %}istmo-share {% endif %}{% if plugin_file_picker %}istmo-file-picker {% endif %}{% if plugin_opener %}istmo-opener {% endif %}{% if plugin_camera %}istmo-camera {% endif %}{% if plugin_barcode_scanner %}istmo-barcode-scanner{% endif %}
 - UI framework: `{{ui_framework}}` (see `src/app.rs`)
-- Desktop packaging: {% if bundle_desktop %}nix-bundle-app (`nix build .#bundle`){% else %}not configured{% endif %}
+- Desktop packaging: {% if bundle_desktop %}nix-bundle-app (`nix build .#bundles`, every format of `nix/targets.nix` for the host){% else %}not configured{% endif %}
 {%- endif %}
 - Publish targets: {% if publish_github %}github-release {% endif %}{% if publish_play %}play-store {% endif %}{% if publish_appstore %}app-store {% endif %}{% if publish_crates %}crates.io{% endif %}
 
@@ -109,7 +109,30 @@ wires its client in Rust and registers its native backend.
 just test
 just lint
 ```
-{% endif %}
+{% endif %}{% if is_app and publish_github %}
+## Releases
+
+`nix/targets.nix` lists what gets built: desktop systems and their
+formats{% if has_android %}, and the Android ABIs{% endif %}. `nix run .#matrix` turns it into the
+matrix `.github/workflows/release.yml` fans out over, so shipping a new
+format is a change to that file only.
+
+Pushing a `v*` tag (its version must match `Cargo.toml`):
+{% if bundle_desktop %}
+- builds every desktop format with Nix and nix-bundle-app on each system
+  (Windows is cross-built from Linux with the MSVC SDK, `nix/windows.nix`);{% endif %}{% if has_android %}
+- builds one APK per ABI plus a universal one (`-Pistmo.abis`), signed when
+  the `ANDROID_KEYSTORE_B64` / `ANDROID_STORE_PASSWORD` /
+  `ANDROID_KEY_ALIAS` / `ANDROID_KEY_PASSWORD` secrets exist;{% endif %}
+- publishes the GitHub release with `SHA256SUMS`, notes from git-cliff
+  (`cliff.toml`; a hand-written `release-notes/<tag>.md` wins) and
+  `latest.json`: every file with platform, arch, kind, size and sha256,
+  ready for an in-app update check. Tags with a `-` are pre-releases.
+{% if site %}
+`site/` is the landing page: it offers the file for the visitor's
+platform, reading the formats from `nix/targets.nix` and the files from
+the newest release. See `site/README.md`.
+{% endif %}{% endif %}
 ## Continuous integration
 {% if ci_github %}
 `.github/workflows/ci.yml` runs `cargo fmt --check`, `cargo clippy` and

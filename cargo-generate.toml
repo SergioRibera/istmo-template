@@ -4,6 +4,26 @@ ignore = [
     ".git",
     "TEMPLATE.md",
 ]
+# Copied as they are: their braces belong to Astro, JS, bash and git-cliff,
+# not to the template engine.
+exclude = [
+    "cliff.toml",
+    "github/scripts/*",
+    "site/astro.config.mjs",
+    "site/package.json",
+    "site/tsconfig.json",
+    "site/README.md",
+    "site/public/*",
+    "site/scripts/*",
+    "site/src/components/*",
+    "site/src/i18n.ts",
+    "site/src/layouts/*",
+    "site/src/lib/*",
+    "site/src/pages/*",
+    "site/src/pages/es/*",
+    "site/src/scripts/*",
+    "site/src/styles/*",
+]
 
 [hooks]
 pre  = ["scripts/pre.rhai"]
@@ -81,6 +101,11 @@ default = ["github"]
 type   = "bool"
 prompt = "Use nix-bundle-app for desktop packaging? (only relevant if 'desktop' is a target and kind = app)"
 default = true
+
+[placeholders.site]
+type   = "bool"
+prompt = "Add a landing page with downloads for the visitor's platform? (site/: Astro on Cloudflare; app with a GitHub release only)"
+default = false
 
 [placeholders.istmo_version]
 type   = "string"

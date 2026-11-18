@@ -43,7 +43,7 @@ bundle:
   stage: bundle
   image: nixos/nix:latest
   script:
-    - nix --experimental-features 'nix-command flakes' build .#bundle
+    - nix --experimental-features 'nix-command flakes' build .#bundles
   artifacts:
     paths: [result/]
 {% endif %}

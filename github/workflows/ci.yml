@@ -99,9 +99,32 @@ jobs:
       - uses: cachix/install-nix-action@v31
         with: { nix_path: nixpkgs=channel:nixos-unstable }
       - run: nix flake check
-      - run: nix build .#bundle
+      - run: nix build .#bundles
       - uses: actions/upload-artifact@v7
         with:
           name: desktop-bundle
           path: result/
+{% endif %}
+{% if site %}
+  site:
+    name: site
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: site
+    steps:
+      - uses: actions/checkout@v7
+      - uses: cachix/install-nix-action@v31
+      # The committed copy is what hosts without Nix build from.
+      - name: src/data/targets.json matches nix/targets.nix
+        run: |
+          nix eval --json --file ../nix/targets.nix | jq . > src/data/targets.json
+          git diff --exit-code -- src/data/targets.json \
+            || { echo "::error::site/src/data/targets.json is stale: run \`node site/scripts/data.mjs\`"; exit 1; }
+      - uses: pnpm/action-setup@v4
+        with: { version: 10 }
+      - uses: actions/setup-node@v6
+        with: { node-version: 22 }
+      - run: pnpm install
+      - run: pnpm build
 {% endif %}

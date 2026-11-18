@@ -1,0 +1,56 @@
+{
+  "android": {
+{%- if has_android %}
+    "abis": [
+      "arm64-v8a",
+      "x86_64"
+    ]
+{%- else %}
+    "abis": []
+{%- endif %}
+  },
+{%- if bundle_desktop %}
+  "desktop": {
+    "aarch64-darwin": {
+      "formats": [
+        "app",
+        "dmg",
+        "tar.gz"
+      ],
+      "kind": "nix",
+      "runner": "macos-latest"
+    },
+    "aarch64-linux": {
+      "formats": [
+        "appimage",
+        "deb",
+        "rpm",
+        "tar.gz"
+      ],
+      "kind": "nix",
+      "runner": "ubuntu-24.04-arm"
+    },
+    "x86_64-linux": {
+      "formats": [
+        "appimage",
+        "deb",
+        "rpm",
+        "tar.gz"
+      ],
+      "kind": "nix",
+      "runner": "ubuntu-latest"
+    },
+    "x86_64-windows": {
+      "formats": [
+        "nsis",
+        "msi",
+        "zip"
+      ],
+      "kind": "cross",
+      "runner": "ubuntu-latest"
+    }
+  }
+{%- else %}
+  "desktop": {}
+{%- endif %}
+}

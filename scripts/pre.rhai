@@ -62,6 +62,13 @@ let use_bundle = variable::get("use_nix_bundle") == true
     && kind == "app";
 variable::set("bundle_desktop", use_bundle);
 
+// The site lists the app's release files: app archetype only.
+let site = variable::get("site") == true && kind == "app";
+if variable::get("site") == true && !site {
+    print("note: site ignored for the plugin archetype");
+}
+variable::set("site", site);
+
 // crates_io publishing is only offered for plugins
 if kind != "plugin" && contains(publish, "crates_io") {
     print("note: crates_io publish target ignored for app archetype");

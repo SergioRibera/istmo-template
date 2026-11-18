@@ -33,12 +33,16 @@ if is_app {
     if !has_android { rm("app/android"); }
     if !has_ios     { rm("app/ios"); }
     if !has_desktop {
-        rm("app/flake.nix");
         rm("app/src/desktop.rs");
         rm("app/src/main.rs");
+        rm("app/nix/package.nix");
     }
+    if !bundle { rm("app/nix/windows.nix"); }
 }
+if !variable::get("site") { rm("site"); }
 if is_plugin {
+    rm("cliff.toml");
+    rm("github/scripts");
     if !has_android { rm("plugin/native/android"); }
     if !has_ios     { rm("plugin/native/ios"); }
     if !has_android && !has_ios { rm("plugin/native"); }
@@ -57,7 +61,11 @@ if ci_github {
     if !publish_play     { rm(".github/workflows/release-play.yml"); }
     if !publish_appstore { rm(".github/workflows/release-appstore.yml"); }
     if !publish_crates   { rm(".github/workflows/release-crates.yml"); }
-    if !variable::get("publish_github") { rm(".github/workflows/release.yml"); }
+    if !variable::get("publish_github") {
+        rm(".github/workflows/release.yml");
+        rm(".github/scripts");
+        rm("cliff.toml");
+    }
 }
 
 // 3. license file(s)
@@ -81,7 +89,7 @@ fn move_up(src_root, name) {
 let entries = [
     "Cargo.toml", "build.rs", "istmo.toml",
     "src", "tests", "native",
-    "android", "ios", "flake.nix",
+    "android", "ios", "flake.nix", "nix",
 ];
 for name in entries {
     move_up(src_root, name);
