@@ -14,12 +14,17 @@ let
 
   # Only what the desktop binary needs: a change under android/ or ios/
   # does not rebuild it.
+  lockFile =
+    assert lib.assertMsg (builtins.pathExists ../Cargo.lock)
+      "Cargo.lock is missing: run `cargo generate-lockfile` and commit it (Nix builds read the locked versions).";
+    ../Cargo.lock;
+
   src = lib.fileset.toSource {
     root = ../.;
     fileset = lib.fileset.unions (
       [
         ../Cargo.toml
-        ../Cargo.lock
+        lockFile
         ../build.rs
         ../istmo.toml
         ../src
@@ -44,7 +49,7 @@ let
 
   unwrapped = pkgs.rustPlatform.buildRustPackage {
     inherit pname version src;
-    cargoLock.lockFile = ../Cargo.lock;
+    cargoLock = { inherit lockFile; };
     nativeBuildInputs = [ pkgs.pkg-config ];
     # Plugins with system libraries add theirs here (the camera plugin:
     # `llvmPackages.libclang` for bindgen and `LIBCLANG_PATH`).
@@ -90,6 +95,7 @@ in
     pname
     version
     src
+    lockFile
     unwrapped
     wrapped
     ;

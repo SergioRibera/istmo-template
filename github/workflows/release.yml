@@ -59,10 +59,12 @@ jobs:
 
       - name: Cargo.toml version matches the tag
         if: steps.r.outputs.publish == 'true'
+        env:
+          VERSION: ${{"{{"}} steps.r.outputs.version {{"}}"}}
         run: |
           crate=$(awk -F\" '/^version = /{print $2; exit}' Cargo.toml)
-          if [ "$crate" != "${{"{{"}} steps.r.outputs.version {{"}}"}}" ]; then
-            echo "::error::Cargo.toml version ($crate) does not match tag (${{"{{"}} steps.r.outputs.version {{"}}"}})"
+          if [ "$crate" != "$VERSION" ]; then
+            echo "::error::Cargo.toml version ($crate) does not match tag ($VERSION)"
             exit 1
           fi
 

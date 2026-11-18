@@ -123,11 +123,18 @@
         windowsBundles = lib.optionalAttrs (system == "x86_64-linux" && targets.desktop ? x86_64-windows) (
           let
             drv = import ./nix/windows.nix {
-              inherit pkgs lib pname version;
-              inherit (app) src;
+              inherit
+                pkgs
+                lib
+                pname
+                version
+                ;
+              inherit (app) src lockFile;
             };
           in
-          { "${pname}-windows" = drv; }
+          {
+            "${pname}-windows" = drv;
+          }
           // lib.mapAttrs' (name: value: lib.nameValuePair "windows-${name}" value) (mkBundles {
             inherit drv;
             inherit (targets.desktop.x86_64-windows) formats;
@@ -149,8 +156,7 @@
 {%- if bundle_desktop %}
         // nativeBundles
         // windowsBundles
-{%- endif %}
-        ;
+{%- endif %};
 {%- endif %}
 
         apps.matrix = {
@@ -175,9 +181,13 @@
             nodejs
             pnpm
 {%- endif %}
-            {% if has_android %}# Android tooling normally comes from Android Studio / a Docker image;
-            # keep this shell focused on desktop dev + cargo.{% endif %}
-            {% if has_ios %}# iOS builds require Xcode + xcodegen on a macOS host.{% endif %}
+{%- if has_android %}
+            # Android tooling normally comes from Android Studio / a Docker image;
+            # keep this shell focused on desktop dev + cargo.
+{%- endif %}
+{%- if has_ios %}
+            # iOS builds require Xcode + xcodegen on a macOS host.
+{%- endif %}
           ];
           LD_LIBRARY_PATH = lib.makeLibraryPath (
             with pkgs;

@@ -29,7 +29,8 @@ Requires Rust 1.89 or newer.
 
 ```sh
 cargo build         # also runs build.rs: Kotlin / Swift glue, istmo doctor
-{% if has_desktop %}just run            # desktop shell
+{% if has_desktop %}git add Cargo.lock   # Nix builds and releases read the locked versions
+{% endif %}{% if has_desktop %}just run            # desktop shell
 {% endif %}{% if has_android %}just build-android  # debug APK (Gradle runs cargo for every ABI)
 {% endif %}{% if has_ios %}just build-ios      # xcodegen + simulator build (Xcode runs cargo)
 {% endif %}{% if bundle_desktop %}just bundle-desktop # deb/rpm/appimage/dmg/msi via nix-bundle-app

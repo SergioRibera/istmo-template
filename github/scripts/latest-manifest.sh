@@ -33,7 +33,7 @@ arch_of() {
   esac
 }
 
-# Prints "<platform> <kind>" or nothing for files the app doesn't install.
+# Prints "<platform> <kind>", or nothing for a file it does not know.
 classify() {
   case "$1" in
     *.apk) echo "android apk" ;;
@@ -56,7 +56,14 @@ assets='[]'
 for file in "$dist"/*; do
   name=$(basename "$file")
   read -r platform kind <<<"$(classify "$name")" || true
-  [ -n "${platform:-}" ] || continue
+  if [ -z "${platform:-}" ]; then
+    # latest.json itself exists already: the caller redirects into it.
+    [ "$name" = latest.json ] && continue
+    # A new format must be taught to classify() here and in the site
+    # (site/src/lib/release.ts), or it would silently go missing.
+    echo "::error::$name matches no platform in latest-manifest.sh" >&2
+    exit 1
+  fi
   assets=$(jq -c \
     --arg platform "$platform" \
     --arg arch "$(arch_of "$name")" \

@@ -30,7 +30,7 @@ Releases (app + `github_release`): `nix/targets.nix` is the single list of
 desktop systems, formats and Android ABIs. `nix run .#matrix` feeds it to
 `release.yml` (Nix bundles per system, Windows cross-built from Linux,
 per-ABI + universal APKs), which publishes `SHA256SUMS`, git-cliff notes
-and a `latest.json` manifest. The same shape ships notinplus.
+and a `latest.json` manifest.
 
 Generated apps use the `io.github.sergioribera.istmo` Gradle plugin and
 `io.github.sergioribera:istmo-runtime` from Maven Central, and the

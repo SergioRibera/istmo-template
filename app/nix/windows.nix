@@ -10,6 +10,7 @@
   pname,
   version,
   src,
+  lockFile,
 }:
 let
   target = "x86_64-pc-windows-msvc";
@@ -68,7 +69,7 @@ pkgs.stdenv.mkDerivation {
   pname = "${pname}-windows";
   inherit version src;
 
-  cargoDeps = rustPlatform.importCargoLock { lockFile = ../Cargo.lock; };
+  cargoDeps = rustPlatform.importCargoLock { inherit lockFile; };
   nativeBuildInputs = [
     toolchain
     rustPlatform.cargoSetupHook
