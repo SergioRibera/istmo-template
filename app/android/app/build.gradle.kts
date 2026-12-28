@@ -22,7 +22,15 @@ releaseAbis?.let { abis -> istmo { defaultAbis.set(abis) } }
 
 android {
     namespace  = "{{bundle_id}}"
-    compileSdk = 34
+    compileSdk = 36
+    // The NDK cargo links with also strips the packaged libraries; without
+    // this Gradle looks for its own default version.
+    (System.getenv("ANDROID_NDK_HOME") ?: System.getenv("ANDROID_NDK_ROOT"))
+        ?.let { ndk ->
+            ndkPath = ndk
+            ndkVersion = file("$ndk/source.properties").readLines()
+                .first { it.startsWith("Pkg.Revision") }.substringAfter('=').trim()
+        }
 
     defaultConfig {
         targetSdk = 34
@@ -41,15 +49,11 @@ android {
 
     signingConfigs {
         getByName("debug") {
-            storeFile     = file(System.getenv("ANDROID_DEBUG_KEYSTORE")
-                ?: "${System.getProperty("user.home")}/.android/debug.keystore")
-            storePassword = "android"
-            keyAlias      = "androiddebugkey"
-            keyPassword   = "android"
+            // Default: `~/.android/debug.keystore`, created when missing.
+            System.getenv("ANDROID_DEBUG_KEYSTORE")?.let { storeFile = file(it) }
         }
-{%- if publish_play or publish_github %}
-        // Release signing (GitHub release APKs, Play Store bundle): CI writes
-        // the keystore from secrets. Without it release builds stay unsigned.
+        // Release signing. Without a keystore release builds are signed with
+        // the debug key: they install, but no store takes them.
         System.getenv("ANDROID_RELEASE_KEYSTORE")?.let { keystorePath ->
             create("release") {
                 storeFile     = file(keystorePath)
@@ -58,16 +62,13 @@ android {
                 keyPassword   = System.getenv("ANDROID_RELEASE_KEY_PASSWORD")
             }
         }
-{%- endif %}
     }
 
     buildTypes {
-        getByName("debug") { signingConfig = signingConfigs.getByName("debug") }
         getByName("release") {
             isMinifyEnabled = false
-{%- if publish_play or publish_github %}
-            signingConfigs.findByName("release")?.let { signingConfig = it }
-{%- endif %}
+            signingConfig = signingConfigs.findByName("release")
+                ?: signingConfigs.getByName("debug")
         }
     }
 
@@ -75,8 +76,11 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
-    kotlinOptions { jvmTarget = "17" }
     packaging { jniLibs { useLegacyPackaging = false } }
+}
+
+kotlin {
+    compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) }
 }
 
 dependencies {

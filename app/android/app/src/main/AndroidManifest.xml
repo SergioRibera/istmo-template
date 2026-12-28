@@ -9,12 +9,18 @@
         android:theme="@style/Theme.AppCompat.NoActionBar">
         <!-- IstmoGameActivity starts the runtime and registers every plugin
              (generated `IstmoPluginRegistry`) before the Rust entry point
-             runs. Subclass it to add Kotlin behaviour. -->
+             runs. Subclass it to add Kotlin behaviour.
+
+             `configChanges` lists every change the window can go through:
+             the Rust side runs once per process and cannot start again on
+             a recreated activity. `adjustResize`: the keyboard reports its
+             inset instead of panning the surface. -->
         <activity
             android:name="dev.istmo.runtime.IstmoGameActivity"
             android:exported="true"
             android:launchMode="singleTop"
-            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|keyboard|density|uiMode">
+            android:windowSoftInputMode="adjustResize"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|density|keyboard|keyboardHidden|navigation|uiMode|fontScale|locale|layoutDirection">
             <meta-data
                 android:name="android.app.lib_name"
                 android:value="{{crate_name}}" />
@@ -23,7 +29,7 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
             <!-- build.rs fills this block with the `[[app.document_type]]`
-                 intent filters from istmo.toml. -->
+                 and `[[app.url_scheme]]` intent filters from istmo.toml. -->
             <!-- istmo:documents:start -->
             <!-- istmo:documents:end -->
         </activity>
