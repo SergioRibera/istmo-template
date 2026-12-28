@@ -3,7 +3,7 @@
 
 let kind      = variable::get("kind");
 let platforms = variable::get("platforms");
-let plugins   = variable::get("plugins");
+let picked    = variable::get("plugins");
 let publish   = variable::get("publish_targets");
 let ci        = variable::get("ci");
 
@@ -12,6 +12,17 @@ fn contains(arr, needle) {
         if entry == needle { return true; }
     }
     false
+}
+
+// Desktop-only plugins need the desktop shell.
+let desktop_only = ["autostart", "tray"];
+let plugins = [];
+for p in picked {
+    if contains(desktop_only, p) && !contains(platforms, "desktop") {
+        print("note: the " + p + " plugin needs the desktop platform; skipped");
+    } else {
+        plugins.push(p);
+    }
 }
 
 // archetype flags
@@ -35,16 +46,33 @@ variable::set("plugin_file_picker",    contains(plugins, "file_picker"));
 variable::set("plugin_opener",         contains(plugins, "opener"));
 variable::set("plugin_camera",         contains(plugins, "camera"));
 variable::set("plugin_barcode_scanner", contains(plugins, "barcode_scanner"));
+variable::set("plugin_notifications", contains(plugins, "notifications"));
+variable::set("plugin_clipboard", contains(plugins, "clipboard"));
+variable::set("plugin_web_auth", contains(plugins, "web_auth"));
+variable::set("plugin_webview", contains(plugins, "webview"));
+variable::set("plugin_launcher_actions", contains(plugins, "launcher_actions"));
+variable::set("plugin_live_activity", contains(plugins, "live_activity"));
+variable::set("plugin_autostart", contains(plugins, "autostart"));
+variable::set("plugin_tray", contains(plugins, "tray"));
 
-// plugin crates the app depends on, and the ones with a Rust desktop host
-let crate_plugins = ["google_sign_in", "data_store", "biometric", "share", "file_picker", "opener", "camera", "barcode_scanner"];
-let host_plugins  = ["data_store", "biometric", "file_picker", "opener", "camera", "barcode_scanner"];
+// plugin crates every target depends on, and the ones with a Rust desktop
+// host (all but Google sign-in)
+let host_plugins  = ["data_store", "biometric", "share", "file_picker", "opener", "camera", "barcode_scanner", "notifications", "clipboard", "web_auth", "webview", "launcher_actions", "live_activity"];
+let crate_plugins = host_plugins + ["google_sign_in"];
+host_plugins += desktop_only;
 let any_crate = false;
 let any_host  = false;
 for p in crate_plugins { if contains(plugins, p) { any_crate = true; } }
 for p in host_plugins  { if contains(plugins, p) { any_host = true; } }
 variable::set("plugin_crates", any_crate);
 variable::set("desktop_hosts", any_host);
+
+// plugin crates with a dependency of their own on desktop targets
+let desktop_deps = false;
+for p in ["autostart", "camera", "tray", "web_auth", "webview"] {
+    if contains(plugins, p) { desktop_deps = true; }
+}
+variable::set("desktop_plugin_deps", desktop_deps && contains(platforms, "desktop"));
 
 // publish targets. GitHub releases ship app builds; Play and the App Store
 // need their platform. A plugin publishes to crates.io.

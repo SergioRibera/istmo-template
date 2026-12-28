@@ -69,7 +69,10 @@ pkgs.stdenv.mkDerivation {
   pname = "${pname}-windows";
   inherit version src;
 
-  cargoDeps = rustPlatform.importCargoLock { inherit lockFile; };
+  cargoDeps = rustPlatform.importCargoLock {
+    inherit lockFile;
+    allowBuiltinFetchGit = true;
+  };
   nativeBuildInputs = [
     toolchain
     rustPlatform.cargoSetupHook

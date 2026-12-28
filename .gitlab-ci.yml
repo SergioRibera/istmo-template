@@ -8,7 +8,8 @@ default:
 
 test:
   stage: test
-  script:
+  script:{% if plugin_camera and has_desktop and is_app %}
+    - apt-get update && apt-get install -y libclang-dev  # V4L2 bindings{% endif %}
     - rustup component add rustfmt clippy
     - cargo fmt --all --check
     - cargo clippy --all-targets -- -D warnings

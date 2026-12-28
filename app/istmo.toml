@@ -44,6 +44,29 @@ NSCameraUsageDescription = "Take photos and scan codes with the camera."
 # extensions = ["pdf"]
 # mime_types = ["application/pdf"]
 
+# Links that open the app (`{{crate_name | remove: "_"}}://…`): Android intent filters, iOS
+# `CFBundleURLTypes`, and the desktop bundles (flake.nix). They arrive on
+# the `DeepLinks` queue.
+# [[app.url_scheme]]
+# scheme = "{{crate_name | remove: "_"}}"
+# name   = "{{display_name}} link"
+{% if plugin_autostart %}
+# Argument that marks a start at login where the OS does not say so.
+# [app.autostart]
+# marker = "--autostart"
+{% endif %}{% if plugin_launcher_actions %}
+# Static entries of the app icon's menu; activating one opens its `url`.
+# [[app.launcher_action]]
+# id    = "new"
+# label = "New item"
+# url   = "{{crate_name | remove: "_"}}://new"
+{% endif %}{% if plugin_notifications %}
+# Android channels; every key but `id` and `name` is optional.
+# [[app.notification_channel]]
+# id         = "messages"
+# name       = "Messages"
+# importance = "high"
+{% endif %}
 [min_versions]
 android = 26                      # minSdk
 ios     = "14.0"                  # IPHONEOS_DEPLOYMENT_TARGET

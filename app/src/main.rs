@@ -11,7 +11,15 @@
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     use {{crate_name}}::{app::App, desktop};
 
-    let runtime = desktop::start()?;
+    // zbus logs every D-Bus message at `info`.
+    let filter = env_logger::Env::default().default_filter_or("info,zbus=warn,tracing=warn");
+    env_logger::Builder::from_env(filter).init();
+
+    // `None`: a running instance took this launch's files and links.
+    let Some(desktop) = desktop::start()? else {
+        return Ok(());
+    };
+    let runtime = std::sync::Arc::clone(&desktop.runtime);
 {% if ui_framework == "egui" %}
     let mut viewport = eframe::egui::ViewportBuilder::default().with_inner_size([960.0, 640.0]);
     // `[app.icon]` in istmo.toml (`desktop`, else `image`); `None` without one.

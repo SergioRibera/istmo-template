@@ -1,8 +1,7 @@
 # Desktop build of the app for the host system.
 #
 # Needs a committed Cargo.lock (`cargo generate-lockfile` once). Git
-# dependencies, e.g. a `[patch.crates-io]` pointing at an istmo checkout,
-# also need their hash in `cargoLock.outputHashes`.
+# dependencies are fetched by their locked revision, no hashes to keep.
 {
   pkgs,
   lib,
@@ -49,10 +48,18 @@ let
 
   unwrapped = pkgs.rustPlatform.buildRustPackage {
     inherit pname version src;
-    cargoLock = { inherit lockFile; };
-    nativeBuildInputs = [ pkgs.pkg-config ];
-    # Plugins with system libraries add theirs here (the camera plugin:
-    # `llvmPackages.libclang` for bindgen and `LIBCLANG_PATH`).
+    cargoLock = {
+      inherit lockFile;
+      allowBuiltinFetchGit = true;
+    };
+    nativeBuildInputs = [
+      pkgs.pkg-config
+{%- if plugin_camera %}
+      # V4L2 bindings of the camera host.
+      pkgs.rustPlatform.bindgenHook
+{%- endif %}
+    ];
+    # Plugins with system libraries add theirs here.
     buildInputs =
       lib.optionals pkgs.stdenv.hostPlatform.isLinux (
         with pkgs;

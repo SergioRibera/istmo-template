@@ -76,7 +76,7 @@ default = ["android", "ios", "desktop"]
 [placeholders.plugins]
 type   = "array"
 prompt = "Initial plugins (app archetype only — ignored for plugin kind)"
-choices = ["app_lifecycle", "deep_links", "safe_area", "google_sign_in", "data_store", "biometric", "share", "file_picker", "opener", "camera", "barcode_scanner"]
+choices = ["app_lifecycle", "deep_links", "safe_area", "google_sign_in", "data_store", "biometric", "share", "file_picker", "opener", "camera", "barcode_scanner", "notifications", "clipboard", "web_auth", "webview", "launcher_actions", "live_activity", "autostart", "tray"]
 default = []
 
 [placeholders.crate_license]
@@ -110,7 +110,7 @@ default = false
 [placeholders.istmo_version]
 type   = "string"
 prompt = "istmo version (shared by every istmo crate, first-party plugin, the Maven runtime + Gradle plugin and the Swift package tag)"
-default = "0.1.1-alpha.6"
+default = "0.1.1-alpha.14"
 
 [placeholders.ui_framework]
 type    = "string"

@@ -28,14 +28,20 @@ log   = "0.4"
 # Plugin crates. Their build scripts hand their manifest to `build.rs`,
 # so `istmo::runtime!()` wires the clients and the native projects get
 # the backends without further setup.
-{% endif %}{% if plugin_barcode_scanner %}istmo-barcode-scanner = "{{istmo_version}}"
-{% endif %}{% if plugin_biometric %}istmo-biometric       = "{{istmo_version}}"
-{% endif %}{% if plugin_camera %}istmo-camera          = "{{istmo_version}}"
-{% endif %}{% if plugin_data_store %}istmo-data-store      = "{{istmo_version}}"
-{% endif %}{% if plugin_file_picker %}istmo-file-picker     = "{{istmo_version}}"
-{% endif %}{% if plugin_google_sign_in %}istmo-google-sign-in  = "{{istmo_version}}"
-{% endif %}{% if plugin_opener %}istmo-opener          = "{{istmo_version}}"
-{% endif %}{% if plugin_share %}istmo-share           = "{{istmo_version}}"
+{% endif %}{% if plugin_barcode_scanner %}istmo-barcode-scanner  = "{{istmo_version}}"
+{% endif %}{% if plugin_biometric %}istmo-biometric        = "{{istmo_version}}"
+{% endif %}{% if plugin_camera %}istmo-camera           = "{{istmo_version}}"
+{% endif %}{% if plugin_clipboard %}istmo-clipboard        = "{{istmo_version}}"
+{% endif %}{% if plugin_data_store %}istmo-data-store       = "{{istmo_version}}"
+{% endif %}{% if plugin_file_picker %}istmo-file-picker      = "{{istmo_version}}"
+{% endif %}{% if plugin_google_sign_in %}istmo-google-sign-in   = "{{istmo_version}}"
+{% endif %}{% if plugin_launcher_actions %}istmo-launcher-actions = "{{istmo_version}}"
+{% endif %}{% if plugin_live_activity %}istmo-live-activity    = "{{istmo_version}}"
+{% endif %}{% if plugin_notifications %}istmo-notifications    = "{{istmo_version}}"
+{% endif %}{% if plugin_opener %}istmo-opener           = "{{istmo_version}}"
+{% endif %}{% if plugin_share %}istmo-share            = "{{istmo_version}}"
+{% endif %}{% if plugin_web_auth %}istmo-web-auth         = "{{istmo_version}}"
+{% endif %}{% if plugin_webview %}istmo-webview          = "{{istmo_version}}"
 {% endif %}{% if has_android %}
 [target.'cfg(target_os = "android")'.dependencies]
 {% if ui_framework == "egui" %}eframe = { version = "0.29", default-features = false, features = ["wgpu", "default_fonts", "android-game-activity"] }
@@ -44,16 +50,22 @@ winit  = { version = "0.30", default-features = false, features = ["android-game
 {% endif %}{% if has_ios and ui_framework == "egui" %}
 [target.'cfg(any(target_os = "ios", target_os = "tvos", target_os = "watchos", target_os = "visionos"))'.dependencies]
 eframe = { version = "0.29", default-features = false, features = ["wgpu", "default_fonts"] }
-{% endif %}{% if ui_framework == "egui" %}
+{% endif %}{% if has_desktop or ui_framework == "egui" %}
 # Desktop shell{% unless has_desktop %} (no desktop target: kept so `cargo check` / `clippy` /
 # `test` work on the host){% endunless %}.
 [target.'cfg(not(any(target_os = "android", target_os = "ios", target_os = "tvos", target_os = "watchos", target_os = "visionos")))'.dependencies]
-eframe = { version = "0.29", default-features = false, features = ["glow", "default_fonts", "wayland", "x11"] }
-{% endif %}{% if plugin_camera and has_desktop %}
-# The `nokhwa` desktop camera host is behind istmo-camera's `desktop` feature.
+{% if ui_framework == "egui" %}eframe = { version = "0.29", default-features = false, features = ["glow", "default_fonts", "wayland", "x11"] }
+{% endif %}{% if has_desktop %}# Logs on stderr, filtered by `RUST_LOG`.
+env_logger = { version = "0.11", default-features = false, features = ["auto-color", "humantime"] }
+{% endif %}{% endif %}{% if desktop_plugin_deps %}
+# Desktop-only plugins, and the desktop hosts that sit behind a feature.
 [target.'cfg(any(target_os = "linux", target_os = "macos", target_os = "windows"))'.dependencies]
-istmo-camera = { version = "{{istmo_version}}", features = ["desktop"] }
-{% endif %}
+{% if plugin_autostart %}istmo-autostart = "{{istmo_version}}"
+{% endif %}{% if plugin_camera %}istmo-camera    = { version = "{{istmo_version}}", features = ["desktop"] }
+{% endif %}{% if plugin_tray %}istmo-tray      = { version = "{{istmo_version}}", features = ["istmo"] }
+{% endif %}{% if plugin_web_auth %}istmo-web-auth  = { version = "{{istmo_version}}", features = ["desktop"] }
+{% endif %}{% if plugin_webview %}istmo-webview   = { version = "{{istmo_version}}", features = ["desktop"] }
+{% endif %}{% endif %}
 [build-dependencies]
 # `istmo_build::emit()` reads `istmo.toml`, collects every plugin's
 # manifest and contract, and generates the Kotlin / Swift glue.
@@ -76,3 +88,14 @@ missing_panics_doc = "allow"
 # Plugin traits are async; sync backends implement them with `async fn`
 # rather than hand-built `std::future::ready` futures.
 unused_async_trait_impl = "allow"
+
+# Line numbers in backtraces without full debug info: a debug APK carries
+# the whole unstripped library.
+[profile.dev]
+debug = "line-tables-only"
+
+[profile.dev.package."*"]
+debug = false
+
+[profile.release]
+strip = "symbols"
