@@ -17,9 +17,10 @@ License: {{crate_license}}
 - Platforms: {% if has_android %}android {% endif %}{% if has_ios %}ios {% endif %}{% if has_desktop %}desktop{% endif %}
 - CI: {% if ci_github %}github-actions {% endif %}{% if ci_gitlab %}gitlab-ci{% endif %}
 {%- if is_app %}
-- Plugins: {% if plugin_app_lifecycle %}AppLifecycle {% endif %}{% if plugin_deep_links %}DeepLinks {% endif %}{% if plugin_safe_area %}SafeArea {% endif %}{% if plugin_google_sign_in %}istmo-google-sign-in {% endif %}{% if plugin_data_store %}istmo-data-store {% endif %}{% if plugin_biometric %}istmo-biometric {% endif %}{% if plugin_share %}istmo-share {% endif %}{% if plugin_file_picker %}istmo-file-picker {% endif %}{% if plugin_opener %}istmo-opener {% endif %}{% if plugin_camera %}istmo-camera {% endif %}{% if plugin_barcode_scanner %}istmo-barcode-scanner{% endif %}
+- Plugins: {% if plugin_app_lifecycle %}AppLifecycle {% endif %}{% if plugin_deep_links %}DeepLinks {% endif %}{% if plugin_safe_area %}SafeArea {% endif %}{% if plugin_google_sign_in %}istmo-google-sign-in {% endif %}{% if plugin_data_store %}istmo-data-store {% endif %}{% if plugin_biometric %}istmo-biometric {% endif %}{% if plugin_share %}istmo-share {% endif %}{% if plugin_file_picker %}istmo-file-picker {% endif %}{% if plugin_opener %}istmo-opener {% endif %}{% if plugin_camera %}istmo-camera {% endif %}{% if plugin_barcode_scanner %}istmo-barcode-scanner {% endif %}{% if plugin_notifications %}istmo-notifications {% endif %}{% if plugin_clipboard %}istmo-clipboard {% endif %}{% if plugin_web_auth %}istmo-web-auth {% endif %}{% if plugin_webview %}istmo-webview {% endif %}{% if plugin_launcher_actions %}istmo-launcher-actions {% endif %}{% if plugin_live_activity %}istmo-live-activity {% endif %}{% if plugin_autostart %}istmo-autostart {% endif %}{% if plugin_tray %}istmo-tray {% endif %}
 - UI framework: `{{ui_framework}}` (see `src/app.rs`)
 - Desktop packaging: {% if bundle_desktop %}nix-bundle-app (`nix build .#bundles`, every format of `nix/targets.nix` for the host){% else %}not configured{% endif %}
+- Android build: {% if nix_android %}Nix (`nix run .#android`){% elsif has_android %}SDK, NDK, JDK 17 and Gradle of the host{% else %}none{% endif %}
 {%- endif %}
 - Publish targets: {% if publish_github %}github-release {% endif %}{% if publish_play %}play-store {% endif %}{% if publish_appstore %}app-store {% endif %}{% if publish_crates %}crates.io{% endif %}
 
@@ -59,14 +60,49 @@ cargo build         # also runs build.rs: Kotlin / Swift glue, istmo doctor
   plugin builds the crate for every ABI, links the plugins' Kotlin sources,
   manifests and dependencies, and applies `[app]`. The launcher activity is
   `dev.istmo.runtime.IstmoGameActivity`; subclass it to add Kotlin code.
-  The repo ships no Gradle wrapper: run `gradle wrapper` once in
-  `android/`, and `./gradlew istmoDoctor` to check the toolchain.
+  See [Building an APK](#building-an-apk).
 {%- endif %}
 {%- if has_ios %}
 - `ios/` is an xcodegen project. Run one `cargo build` (or `cargo check`)
   before `xcodegen generate`: it writes `ios/{{project-name | pascal_case}}App/istmo-plugins.yml`
   (plugin sources, app identity, link settings, the cargo pre-build phase)
   and `ios/.istmo/`. `main.swift` is `IstmoApp.run()`.
+{%- endif %}
+
+{%- if has_android %}
+
+## Building an APK
+{% if nix_android %}
+`nix/android.nix` pins the SDK, NDK, JDK, Gradle and Rust, so Nix is the
+only requirement (x86_64 Linux or macOS). Flakes only see tracked files:
+
+```sh
+git add -A
+just build-android     # or: nix run .#android -- assembleDebug
+just install-android   # builds it and runs `adb install`
+```
+
+`nix develop .#android` opens a shell with the same tools, `adb`
+included, for running `gradle` in `android/` by hand. The first run
+downloads the SDK and NDK (several GB).
+{% else %}
+Needs the Android SDK (platform 36, build tools 35.0.0, an NDK), JDK 17,
+Gradle 8.11.1 or newer for the first step, and the Rust targets:
+
+```sh
+rustup target add aarch64-linux-android x86_64-linux-android
+(cd android && gradle wrapper)   # once: the repo ships no wrapper
+just doctor-android              # checks the toolchain
+just build-android
+just install-android             # builds it and runs `adb install`
+```
+{% endif %}
+The APK is `android/app/build/outputs/apk/debug/app-debug.apk`.
+`just release-apk` builds one release APK per ABI plus a universal one in
+`android/app/build/outputs/apk/release/`. They are signed with
+`ANDROID_RELEASE_KEYSTORE`, `ANDROID_RELEASE_STORE_PASSWORD`,
+`ANDROID_RELEASE_KEY_ALIAS` and `ANDROID_RELEASE_KEY_PASSWORD` when set,
+else with the debug key: fine for trying them out, refused by stores.
 {%- endif %}
 
 Adding a plugin crate is a `cargo add istmo-<plugin>`: the next build
@@ -122,8 +158,8 @@ Pushing a `v*` tag (its version must match `Cargo.toml`):
 {% if bundle_desktop %}
 - builds every desktop format with Nix and nix-bundle-app on each system
   (Windows is cross-built from Linux with the MSVC SDK, `nix/windows.nix`);{% endif %}{% if has_android %}
-- builds one APK per ABI plus a universal one (`-Pistmo.abis`), signed when
-  the `ANDROID_KEYSTORE_B64` / `ANDROID_STORE_PASSWORD` /
+- builds one APK per ABI plus a universal one (`-Pistmo.abis`), signed with
+  the release key when the `ANDROID_KEYSTORE_B64` / `ANDROID_STORE_PASSWORD` /
   `ANDROID_KEY_ALIAS` / `ANDROID_KEY_PASSWORD` secrets exist;{% endif %}
 - publishes the GitHub release with `SHA256SUMS`, notes from git-cliff
   (`cliff.toml`; a hand-written `release-notes/<tag>.md` wins) and

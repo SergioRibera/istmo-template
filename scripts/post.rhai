@@ -38,6 +38,7 @@ if is_app {
         rm("app/nix/package.nix");
     }
     if !bundle { rm("app/nix/windows.nix"); }
+    if !variable::get("nix_android") { rm("app/nix/android.nix"); }
 }
 if !variable::get("site") { rm("site"); }
 if is_plugin {

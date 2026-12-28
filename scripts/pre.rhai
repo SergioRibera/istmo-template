@@ -97,6 +97,15 @@ let use_bundle = variable::get("use_nix_bundle") == true
     && kind == "app";
 variable::set("bundle_desktop", use_bundle);
 
+// Android SDK, NDK, JDK, Gradle and Rust targets from the flake.
+let nix_android = variable::get("use_nix_android") == true
+    && contains(platforms, "android")
+    && kind == "app";
+if variable::get("use_nix_android") == true && !nix_android {
+    print("note: use_nix_android needs the app archetype with android");
+}
+variable::set("nix_android", nix_android);
+
 // The site lists the files of the app's GitHub releases and deploys from
 // the release workflow: app + github_release + GitHub CI.
 let site = variable::get("site") == true && publish_github && contains(ci, "github");

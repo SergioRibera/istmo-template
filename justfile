@@ -14,14 +14,34 @@ lint:
     cargo fmt --all --check
     cargo clippy --all-targets -- -D warnings
 {% if is_app %}{% if has_android %}
-# Android debug APK. The `io.github.sergioribera.istmo` Gradle plugin runs
-# cargo for every ABI; `./gradlew istmoDoctor` checks the toolchain.
+{% if nix_android %}# Gradle with the SDK, NDK, JDK and Rust of nix/android.nix.
+gradle := "nix run .#android --"
+{% else %}# The wrapper is not in the repo: `cd android && gradle wrapper` once.
+gradle := "./android/gradlew -p android"
+{% endif %}
+# Debug APK. The `io.github.sergioribera.istmo` Gradle plugin runs cargo
+# for every ABI.
 build-android:
-    cd android && ./gradlew assembleDebug
+    {{"{{"}}gradle{{"}}"}} assembleDebug
+    @ls android/app/build/outputs/apk/debug/*.apk
+
+# Build the debug APK and install it on the connected device.
+install-android: build-android
+    adb install -r android/app/build/outputs/apk/debug/app-debug.apk
+
+# Release APKs, one per ABI plus a universal one. Signed with the
+# ANDROID_RELEASE_* env vars, else with the debug key.
+release-apk abis="arm64-v8a,x86_64":
+    {{"{{"}}gradle{{"}}"}} assembleRelease -Pistmo.abis={{"{{"}}abis{{"}}"}}
+    @ls android/app/build/outputs/apk/release/*.apk
 
 # Play Store release bundle. Requires the ANDROID_RELEASE_* env vars.
 release-android:
-    cd android && ./gradlew bundleRelease
+    {{"{{"}}gradle{{"}}"}} bundleRelease
+
+# Check the Android toolchain.
+doctor-android:
+    {{"{{"}}gradle{{"}}"}} istmoDoctor
 {% endif %}{% if has_ios %}
 # iOS simulator build. `cargo check` writes the xcodegen fragment
 # (`istmo-plugins.yml`) before the project is generated; Xcode's pre-build

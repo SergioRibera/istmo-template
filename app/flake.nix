@@ -4,11 +4,12 @@
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
     flake-utils.url = "github:numtide/flake-utils";
-{%- if bundle_desktop %}
+{%- if bundle_desktop or nix_android %}
     rust-overlay = {
       url = "github:oxalica/rust-overlay";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+{%- endif %}{%- if bundle_desktop %}
     nix-bundle-app = {
       url = "github:SergioRibera/nix-bundle-app";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -20,8 +21,9 @@
     {
       nixpkgs,
       flake-utils,
-{%- if bundle_desktop %}
+{%- if bundle_desktop or nix_android %}
       rust-overlay,
+{%- endif %}{%- if bundle_desktop %}
       nix-bundle-app,
 {%- endif %}
       ...
@@ -71,13 +73,30 @@
           homepage = "https://github.com/{{gh_username}}/{{project-name}}";
           bundleId = manifest.id;
           downloadUrl = "https://github.com/{{gh_username}}/{{project-name}}/releases/download/v${version}";
+          # The tables istmo-build turns into Android intent filters and iOS
+          # document and URL types.
+          fileAssociations = map (t: {
+            inherit (t) name;
+            id = t.id or null;
+            extensions = t.extensions or [ ];
+            mimeTypes = t.mime_types or [ ];
+            role = t.role or "viewer";
+            rank = t.rank or "alternate";
+            exported = t.exported or false;
+            conformsTo = t.conforms_to or [ "public.data" ];
+          }) (manifest.document_type or [ ]);
+          urlSchemes = map (s: {
+            inherit (s) scheme;
+            name = s.name or manifest.name;
+          }) (manifest.url_scheme or [ ]);
           desktopEntries = [
             {
               name = manifest.name;
               # Named after the bundle id: Wayland matches the window's app
               # id against it.
               fileName = manifest.id;
-              exec = "/opt/${pname}/bin/${pname} %F";
+              # `%U`: links arrive as URLs, files as paths or `file:` URLs.
+              exec = "/opt/${pname}/bin/${pname} %U";
               categories = [ "Utility" ];
             }
           ];
@@ -144,6 +163,24 @@
             };
           })
         );
+{%- endif %}{%- if nix_android %}
+
+        # SDK, NDK, JDK, Gradle and Rust for the APK (nix/android.nix). Google
+        # ships no NDK for aarch64-linux hosts.
+        android = lib.optionalAttrs (system != "aarch64-linux") (
+          import ./nix/android.nix {
+            # The SDK is unfree; its license is accepted for this import only.
+            pkgs = import nixpkgs {
+              inherit system;
+              overlays = [ (import rust-overlay) ];
+              config = {
+                allowUnfree = true;
+                android_sdk.accept_license = true;
+              };
+            };
+            inherit (targets.android) abis;
+          }
+        );
 {%- endif %}
       in
       {
@@ -159,52 +196,74 @@
 {%- endif %};
 {%- endif %}
 
-        apps.matrix = {
-          type = "app";
-          program = toString (pkgs.writeShellScript "matrix" "echo '${matrix}'");
-        };
+        apps = {
+          matrix = {
+            type = "app";
+            program = toString (pkgs.writeShellScript "matrix" "echo '${matrix}'");
+          };
+        }
+{%- if nix_android %}
+        // lib.optionalAttrs (android ? gradle) {
+          # `nix run .#android -- <gradle task>`, `assembleDebug` by default.
+          android = {
+            type = "app";
+            program = lib.getExe android.gradle;
+          };
+        }
+{%- endif %};
 
         # Devshell: `just`, the desktop shell's wayland/x11 libraries and
         # the utilities the mobile builds shell out to.
-        devShells.default = pkgs.mkShell {
-          packages = with pkgs; [
-            just
-            pkg-config
-            libGL
-            wayland
-            libxkbcommon
-            libX11
-            libXcursor
-            libXrandr
-            libXi
-{%- if site %}
-            nodejs
-            pnpm
+        devShells = {
+          default = pkgs.mkShell {
+            packages = with pkgs; [
+              just
+              pkg-config
+{%- if plugin_camera and has_desktop %}
+              # V4L2 bindings of the camera host.
+              rustPlatform.bindgenHook
 {%- endif %}
-{%- if has_android %}
-            # Android tooling normally comes from Android Studio / a Docker image;
-            # keep this shell focused on desktop dev + cargo.
-{%- endif %}
-{%- if has_ios %}
-            # iOS builds require Xcode + xcodegen on a macOS host.
-{%- endif %}
-          ];
-          LD_LIBRARY_PATH = lib.makeLibraryPath (
-            with pkgs;
-            [
               libGL
-              vulkan-loader
               wayland
               libxkbcommon
               libX11
               libXcursor
               libXrandr
               libXi
-            ]
-          );
-        };
+{%- if site %}
+              nodejs
+              pnpm
+{%- endif %}
+{%- if has_android and nix_android %}
+              # The Android tools are in `nix develop .#android`.
+{%- elsif has_android %}
+              # Android tooling normally comes from Android Studio / a Docker image;
+              # keep this shell focused on desktop dev + cargo.
+{%- endif %}
+{%- if has_ios %}
+              # iOS builds require Xcode + xcodegen on a macOS host.
+{%- endif %}
+            ];
+            LD_LIBRARY_PATH = lib.makeLibraryPath (
+              with pkgs;
+              [
+                libGL
+                vulkan-loader
+                wayland
+                libxkbcommon
+                libX11
+                libXcursor
+                libXrandr
+                libXi
+              ]
+            );
+          };
+        }
+{%- if nix_android %}
+        // lib.optionalAttrs (android ? devShell) { android = android.devShell; }
+{%- endif %};
 
-        formatter = pkgs.nixfmt-rfc-style;
+        formatter = pkgs.nixfmt;
       }
     );
 }

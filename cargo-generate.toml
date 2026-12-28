@@ -102,6 +102,11 @@ type   = "bool"
 prompt = "Use nix-bundle-app for desktop packaging? (only relevant if 'desktop' is a target and kind = app)"
 default = true
 
+[placeholders.use_nix_android]
+type   = "bool"
+prompt = "Prepare the Android build in Nix? (`nix run .#android` builds the APK with a pinned SDK, NDK, JDK, Gradle and Rust, no Android Studio; accepts the Android SDK license. App with 'android' only)"
+default = false
+
 [placeholders.site]
 type   = "bool"
 prompt = "Add a landing page with downloads for the visitor's platform? (site/: Astro on Cloudflare; app with a GitHub release only)"
